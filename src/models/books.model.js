@@ -100,4 +100,43 @@ async function deleteBook(id) {
     });
 }
 
-module.exports = { listBooks, findBook, createBook, updateBook, deleteBook };
+function validateBook(body, partial = false) {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return { errors: ['Request body must be a JSON object'], data: {} };
+    }
+
+    const errors = [];
+    const data = {};
+
+    const fields = ['title', 'author', 'year', 'isRead'];
+
+    for (const field of fields) {
+        if (Object.hasOwn(body, field)) {
+            data[field] = body[field];
+        }
+    }
+
+    for (const field of ['title', 'author']) {
+        if (!Object.hasOwn(data, field)) {
+            if (!partial) errors.push(`${field} is required`);
+        } else if (typeof data[field] !== 'string' || !data[field].trim()) {
+            errors.push(`${field} must be a non-empty string`);
+        }
+    }
+
+    if (Object.hasOwn(data, 'year')) {
+        if (!Number.isInteger(data.year) ||
+            data.year < 1450 ||
+            data.year > new Date().getFullYear()) {
+            errors.push('Invalid year');
+        }
+    }
+
+    if (Object.hasOwn(data, 'isRead') && typeof data.isRead !== 'boolean') {
+        errors.push('isRead must be boolean');
+    }
+
+    return { errors, data };
+}
+
+module.exports = { listBooks, findBook, createBook, updateBook, deleteBook, validateBook };
